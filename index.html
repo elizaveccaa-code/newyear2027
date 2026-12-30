@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Новогодний квиз</title>
+<style>
+:root{--night:#0c1d4a;--deep:#071231;--snow:#f4f8ff;--gold:#ffd166;--red:#c81e3a;--pine:#137a52}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--snow);font:22px/1.45 Georgia,"Times New Roman",serif;text-align:center;background:radial-gradient(ellipse at top,#28479a,var(--night) 45%,var(--deep)) fixed}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.garland{display:flex;justify-content:space-around;border-top:3px solid #1d5c43;position:relative}
+.garland i{width:16px;height:24px;border-radius:50% 50% 50% 50%/35% 35% 65% 65%;background:var(--c);box-shadow:0 0 18px 5px var(--c);animation:glow 1.6s infinite alternate}
+.garland i:nth-child(odd){animation-delay:.8s}
+@keyframes glow{to{opacity:.35}}
+main{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:30px 16px 60px}
+h1{font-size:clamp(38px,7vw,68px);color:var(--gold);margin:10px 0;text-shadow:0 0 24px #ffd16688}
+h2{font-size:clamp(28px,4.5vw,40px);margin:18px 0}
+button,.file{font:inherit;cursor:pointer;border:2px solid var(--gold);border-radius:40px;background:var(--red);color:#fff;padding:10px 26px;margin:6px;display:inline-block}
+button:hover{filter:brightness(1.2)}button:focus-visible{outline:4px solid #fff}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:20px 0}
+.opt{padding:18px;border:2px solid #9bb6ff66;border-radius:18px;background:#ffffff14;font-size:28px}
+.opt.right{background:var(--pine);border-color:var(--gold);box-shadow:0 0 24px var(--gold)}
+.players button{background:transparent}.players button.on{background:var(--pine)}
+.score{color:var(--gold);margin-bottom:10px}
+table{margin:20px auto;border-collapse:collapse}td,th{padding:10px 20px;border-bottom:1px solid #ffffff33}
+.tree{margin:auto;width:180px;filter:drop-shadow(0 0 16px #2ee59d66)}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="garland" id="garland"></div>
+<main id="app"></main>
+<script>
+const P=["Оля","Света","Лиза"];
+const R=["Советское кино","Зарубежное кино","Угадай мелодию","Новогодняя эрудиция","Фильм по эмодзи","Советские песни по эмодзи"];
+/* [раунд, вопрос, правильный, неверные...] */
+const Q=[
+[0,"В какой город случайно улетел Женя Лукашин?","Ленинград","Киев","Рига","Минск"],
+[0,"Кто сыграл Огурцова в «Карнавальной ночи»?","Игорь Ильинский","Юрий Никулин","Евгений Леонов","Анатолий Папанов"],
+[0,"Как сокращённо называется институт в «Чародеях»?","НУИНУ","НИИЧАВО","НИИЧУДО","ВНИИМАГ"],
+[0,"Голова какого зверя досталась Ивану в «Морозко»?","Медведя","Волка","Осла","Кабана"],
+[0,"На чём мама приехала в «Зиме в Простоквашино»?","На лыжах","На санях","На тракторе","На снегоходе"],
+[0,"За какими цветами отправили девочку в «Двенадцати месяцах»?","За подснежниками","За ландышами","За фиалками","За розами"],
+[0,"Номер квартиры Нади в «Иронии судьбы»?","12","25","7","31"],
+[1,"Куда улетела семья Кевина в «Один дома»?","В Париж","В Лондон","В Рим","Во Флориду"],
+[1,"Как зовут собаку Гринча?","Макс","Рекс","Бадди","Чарли"],
+[1,"Кто сыграл премьер-министра в «Реальной любви»?","Хью Грант","Колин Фёрт","Алан Рикман","Лиам Нисон"],
+[1,"Кто сыграл проводника в «Полярном экспрессе»?","Том Хэнкс","Джим Керри","Робин Уильямс","Тим Аллен"],
+[1,"Как называется небоскрёб в «Крепком орешке»?","Накатоми Плаза","Эмпайр-стейт-билдинг","Трамп-тауэр","Старк-тауэр"],
+[3,"Кто перенёс в России Новый год на 1 января?","Пётр I","Екатерина II","Иван Грозный","Николай II"],
+[3,"Где находится вотчина Деда Мороза?","В Великом Устюге","В Суздале","В Архангельске","В Костроме"],
+[3,"Какой повар дал имя салату оливье?","Люсьен Оливье","Жан Оливье","Пьер Оливье","Огюст Эскофье"],
+[3,"Что в Испании едят под бой курантов?","12 виноградин","12 оливок","12 орехов","Мандарины"],
+[3,"Символ 2027 года по восточному календарю?","Коза","Лошадь","Обезьяна","Змея"],
+[3,"С какого года 1 января в СССР снова стало выходным?","С 1948","С 1935","С 1954","С 1965"],
+[0, "Какая фамилия у Нади из «Иронии судьбы»?", "Шевелёва", "Новосельцева", "Калугина", "Рыжова"],
+[0, "Кто сыграл Ипполита в «Иронии судьбы»?", "Юрий Яковлев", "Андрей Мягков", "Александр Ширвиндт", "Олег Басилашвили"],
+[0, "Кто режиссёр фильма «Морозко»?", "Александр Роу", "Александр Птушко", "Эльдар Рязанов", "Леонид Гайдай"],
+[0, "Как зовут невесту Ивана в «Чародеях»?", "Алёна", "Нина", "Марина", "Настя"],
+[0, "Кто озвучил кота Матроскина?", "Олег Табаков", "Лев Дуров", "Василий Ливанов", "Армен Джигарханян"],
+[0, "Как зовут героиню Гурченко в «Карнавальной ночи»?", "Леночка Крылова", "Верочка Звягинцева", "Людочка Прохорова", "Зиночка Петрова"],
+[1, "Какая фамилия у семьи Кевина из «Один дома»?", "Маккалистер", "Макгрегор", "Андерсон", "Паркер"],
+[1, "В каком году вышел фильм «Один дома»?", "1990", "1988", "1992", "1994"],
+[1, "Кто сыграл Гринча в фильме 2000 года?", "Джим Керри", "Майк Майерс", "Робин Уильямс", "Стив Мартин"],
+[1, "Кто режиссёр «Эдварда Руки-ножницы»?", "Тим Бёртон", "Крис Коламбус", "Роберт Земекис", "Рон Ховард"],
+[1, "Какую песню перепевает Билли Мэк в «Реальной любви»?", "Love Is All Around", "All You Need Is Love", "Last Christmas", "White Christmas"],
+[3, "Кто автор стихов «В лесу родилась ёлочка»?", "Раиса Кудашева", "Агния Барто", "Корней Чуковский", "Самуил Маршак"],
+[3, "Кто написал музыку «В лесу родилась ёлочка»?", "Леонид Бекман", "Владимир Шаинский", "Евгений Крылатов", "Исаак Дунаевский"],
+[3, "Кто написал сказку «Щелкунчик и Мышиный король»?", "Гофман", "Андерсен", "Братья Гримм", "Шарль Перро"],
+[3, "Сколько лучей обычно у снежинки?", "6", "5", "8", "7"],
+[3, "В каком году впервые вышел «Голубой огонёк»?", "1962", "1956", "1970", "1975"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>🛁🍺✈️🏢</span>", "Ирония судьбы, или С лёгким паром!"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>🧙‍♀️🔬🪄💘</span>", "Чародеи"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>⛑️🐫🧣😎</span>", "Джентльмены удачи"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>🎩🎤🎭🕛</span>", "Карнавальная ночь"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>👿🌙👠👸</span>", "Вечера на хуторе близ Диканьки"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>✂️✋❄️💔</span>", "Эдвард Руки-ножницы"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>🎃💀🎄🎁</span>", "Кошмар перед Рождеством"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>👑❄️👭⛄</span>", "Холодное сердце"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>🚂🌌🎅🔔</span>", "Полярный экспресс"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>🐭👑🌰🩰</span>", "Щелкунчик"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>💚😠🐕🎁</span>", "Гринч"],
+[4, "Какой это фильм или сказка?<br><span style='font-size:72px'>🗓️👧🌨️🌸</span>", "Двенадцать месяцев"],
+[5, "Какая это советская песня?<br><span style='font-size:72px'>⏱️5️⃣🎉</span>", "Пять минут"],
+[5, "Какая это советская песня?<br><span style='font-size:72px'>3️⃣🤍🐎</span>", "Три белых коня"],
+[5, "Какая это советская песня?<br><span style='font-size:72px'>❓🚫❄️🗓️</span>", "Кабы не было зимы"],
+[5, "Какая это советская песня?<br><span style='font-size:72px'>🧊🏠🚪</span>", "Потолок ледяной"],
+[5, "Какая это советская песня?<br><span style='font-size:72px'>🗣️👧❄️</span>", "Расскажи, Снегурочка"],
+[5, "Какая это советская песня?<br><span style='font-size:72px'>❄️💃🪄</span>", "Снежинка (из «Чародеев»)"],
+[5, "Какая это советская песня?<br><span style='font-size:72px'>🚫👵🏠🔥</span>", "Если у вас нету тёти"]
+];
+/* мелодии: нота+октава:длительность */
+const M=[
+["Jingle Bells",.28,"E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 E4 D4 D4 E4 D4:2 G4:2"],
+["В лесу родилась ёлочка",.38,"C4 A4 A4 G4 A4 F4 C4 C4 C4 A4 A4 A#4 G4 C5:3 C5 D4 D4 A#4 A#4 A4 G4 F4 C4 A4 A4 G4 A4 F4:3"],
+["Танец феи Драже",.36,"G5:.5 E5:.5 G5 F#5 D#5 E5 D5:.5 D5:.5 D5 C#5:.5 C#5:.5 C#5 C5:.5 C5:.5 C5 B4:.5 E5:.5 C5:.5 E5:.5 B4:2"]
+];
+M.forEach((m,i)=>Q.push([2,"Что это за мелодия?",m[0],...M.filter(x=>x!==m).map(x=>x[0]),"We Wish You a Merry Christmas","Тихая ночь","Щедрик"]));
+Q.sort((a,b)=>a[0]-b[0]);
+const mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+let hint=false,list,i,won,shown,intro,audioCtx,player;
+const app=document.getElementById("app");
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+function stop(){if(audioCtx){audioCtx.close();audioCtx=null}if(player){player.pause();player=null}}
+function play(full){
+ stop();const q=list[i];
+ if(q.url){player=new Audio(q.url);player.play();return}
+ const m=M.find(x=>x[0]===q.answer);
+ audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+ let t=audioCtx.currentTime+.1;
+ m[2].trim().split(" ").slice(0,full?99:5).forEach(s=>{
+  const [n,d=1]=s.split(":"),name=n.slice(0,-1);
+  const semi={C:-9,"C#":-8,D:-7,"D#":-6,E:-5,F:-4,"F#":-3,G:-2,"G#":-1,A:0,"A#":1,B:2}[name]+12*(n.slice(-1)-4);
+  const len=d*m[1];
+  [[1,.25],[2,.07],[3,.03]].forEach(([h,v])=>{
+   const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+   o.frequency.value=440*2**(semi/12)*h;
+   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+len*1.4);
+   o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+len*1.4);
+  });
+  t+=len;
+ });
+}
+const total=p=>won.filter(s=>s.has(p)).length;
+
+function start(){
+ stop();
+ app.innerHTML=`<svg class="tree" viewBox="0 0 100 120"><path fill="#137a52" d="M50 12 22 50h12L14 78h16L6 105h88L70 78h16L66 50h12z"/><rect x="43" y="105" width="14" height="14" fill="#7a4a24"/><path fill="#ffd166" d="m50 0 4 8h9l-7 6 3 9-9-5-9 5 3-9-7-6h9z"/><g fill="#ff5d73"><circle cx="44" cy="42" r="4"/><circle cx="62" cy="68" r="4"/><circle cx="30" cy="94" r="4"/></g><g fill="#ffd166"><circle cx="58" cy="35" r="3"/><circle cx="36" cy="66" r="4"/><circle cx="70" cy="96" r="4"/></g></svg>
+ <h1>С Новым 2027 годом!</h1><p>Семейный квиз для Оли, Светы и Лизы</p>
+ <button onclick="begin()">Начать квиз</button>`;
+}
+function begin(){
+ list=Q.map(([r,text,answer,...w])=>({r,text,answer,opts:w.length?mix([answer,...w]):[]}));
+ list.sort((a,b)=>a.r-b.r);won=list.map(()=>new Set());i=0;hint=false;shown=false;intro=true;render();
+}
+function go(step){
+ stop();
+ if(step<0&&i===0)return;
+ const old=list[i].r;i+=step;shown=false;hint=false;
+ if(i>=list.length)return finish();
+ intro=step>0&&list[i].r!==old;render();
+}
+function toggle(n){const s=won[i];s.has(P[n])?s.delete(P[n]):s.add(P[n]);render()}
+function reveal(){shown=true;render()}
+function render(){
+ const q=list[i];
+ const score=`<div class="score">${P.map(p=>p+": "+total(p)).join(" &nbsp; ❄ &nbsp; ")}</div>`;
+ if(intro){app.innerHTML=score+`<h1>${R[q.r]}</h1><p style="font-size:60px">🎄 ✨ 🎁</p><button onclick="intro=false;render()">Играем!</button>`;return}
+ app.innerHTML=score+`<p>${R[q.r]}, вопрос ${i+1} из ${list.length}</p><h2>${q.text}</h2>
+ ${q.url?'<button onclick="play()">▶ Слушать</button><button onclick="stop()">■ Стоп</button>':q.r===2?'<button onclick="play()">▶ Начало</button><button onclick="play(true)">▶ Весь отрывок</button><button onclick="stop()">■ Стоп</button><button onclick="hint=true;render()">Подсказка</button>':""}
+ <div class="opts">${(q.r===2&&!hint&&!shown?[]:q.opts).map(o=>`<div class="opt ${shown&&o===q.answer?"right":""}">${o}</div>`).join("")}</div>
+ ${shown?`<h2 style="color:var(--gold)">${esc(q.answer)}</h2><p>Кто ответил правильно? Нажмите на имя</p><div class="players">${P.map((p,n)=>`<button class="${won[i].has(p)?"on":""}" onclick="toggle(${n})">${won[i].has(p)?"✔ ":""}${p}</button>`).join("")}</div>`:'<button onclick="reveal()">Показать ответ</button>'}
+ <p><button onclick="go(-1)">Назад</button><button onclick="go(1)">${i===list.length-1?"Итоги":"Дальше"}</button></p>`;
+}
+function finish(){
+ const best=Math.max(...P.map(total)),top=P.filter(p=>total(p)===best);
+ const rounds=[...new Set(list.map(q=>q.r))];
+ const wishes=mix(["Год принесёт приятный сюрприз","Вас ждёт поездка, о которой мечтали","Дом будет полон смеха","Давнее желание начнёт сбываться","Вас ждут тёплые встречи","Удача заглянет без приглашения"]);
+ app.innerHTML=`<h1>${best===0?"Победила дружба!":top.length>1?"Ничья: "+top.join(" и ")+"!":"Побеждает "+top[0]+"!"} 🏆</h1>
+ <table><tr><th>Раунд</th>${P.map(p=>`<th>${p}</th>`).join("")}</tr>
+ ${rounds.map(r=>`<tr><td>${R[r]}</td>${P.map(p=>`<td>${list.filter((q,k)=>q.r===r&&won[k].has(p)).length}</td>`).join("")}</tr>`).join("")}
+ <tr><th>Всего из ${list.length}</th>${P.map(p=>`<th>${total(p)}</th>`).join("")}</tr></table>
+ <h2>Предсказания на 2027 год</h2>${P.map((p,n)=>`<p><b>${p}:</b> ${wishes[n]}</p>`).join("")}
+ <button onclick="i=list.length-1;shown=true;intro=false;render()">Вернуться к вопросам</button><button onclick="start()">Играть заново</button>`;
+}
+document.getElementById("garland").innerHTML=Array.from({length:24},(_,n)=>`<i style="--c:${["#ff4d6d","#ffd166","#4cc9f0","#52e3a4"][n%4]}"></i>`).join("");
+const c=document.getElementById("snow"),x=c.getContext("2d");
+const flakes=Array.from({length:120},()=>[Math.random(),Math.random(),1+Math.random()*3]);
+(function fall(){
+ c.width=innerWidth;c.height=innerHeight;x.fillStyle="#ffffffbb";
+ flakes.forEach(f=>{f[1]=(f[1]+f[2]*.0004)%1;x.beginPath();x.arc(f[0]*c.width+Math.sin(f[1]*20)*12,f[1]*c.height,f[2],0,7);x.fill()});
+ requestAnimationFrame(fall);
+})();
+start();
+</script>
+</body>
+</html>
